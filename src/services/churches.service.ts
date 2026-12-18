@@ -317,13 +317,25 @@ export const churchesService = {
     },
 
     /** Status da assinatura da igreja do usuário (para bloqueio) */
-    async getMyChurchSubscriptionStatus(): Promise<{ status: string; blocked: boolean; asaas_customer_id?: string }> {
+    async getMyChurchSubscriptionStatus(): Promise<{
+        status: string;
+        blocked: boolean;
+        asaas_customer_id?: string | null;
+        mp_preapproval_id?: string | null;
+        billing_cycle?: string | null;
+    }> {
         try {
             const { data, error } = await (supabase as any).rpc('get_my_church_subscription_status');
             if (error) return { status: 'ativa', blocked: false };
             const row = Array.isArray(data) ? data[0] : data;
             if (row && typeof row === 'object' && 'status' in row) {
-                return row as { status: string; blocked: boolean; asaas_customer_id?: string };
+                return row as {
+                    status: string;
+                    blocked: boolean;
+                    asaas_customer_id?: string | null;
+                    mp_preapproval_id?: string | null;
+                    billing_cycle?: string | null;
+                };
             }
         } catch { }
         return { status: 'ativa', blocked: false };

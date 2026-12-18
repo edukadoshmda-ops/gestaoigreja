@@ -1,2 +1,5 @@
 [functions.church-google-drive]
 verify_jwt = false
+
+[functions.mercadopago-integration]
+verify_jwt = false

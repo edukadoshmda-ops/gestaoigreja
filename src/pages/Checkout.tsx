@@ -17,6 +17,7 @@ import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle }
 import { useToast } from '@/hooks/use-toast';
 import { Logo } from '@/components/Logo';
 import { supabase } from '@/lib/supabaseClient';
+import { mercadoPagoService } from '@/services/mercadopago.service';
 import { cn } from '@/lib/utils';
 
 const PLAN_FEATURES = [
@@ -181,61 +182,37 @@ export default function Checkout() {
             if (authError && !authError.message.includes('already registered')) {
                 throw authError;
             }
-            const { data, error } = await supabase.functions.invoke('asaas-integration', {
-                body: { 
-                    action: 'init_checkout', 
-                    ...formData,
-                    subscription_plan: selectedPlanId === 'super-oferta' ? 'starter' : selectedPlanId,
-                    plan_amount: selectedPlan.price,
-                }
+            const result = await mercadoPagoService.initCheckout({
+                churchName: formData.churchName,
+                churchSlug: formData.churchSlug,
+                adminName: formData.adminName,
+                adminEmail: formData.adminEmail,
+                cpfCnpj: formData.cpfCnpj,
+                mobilePhone: formData.mobilePhone,
+                planId: selectedPlanId,
             });
 
-            if (error) throw error;
-
-            if (data?.url) {
+            if (result?.url) {
                 toast({
                     title: 'Iniciando pagamento',
-                    description: 'Você será redirecionado para o ambiente de pagamento.',
+                    description: 'Você será redirecionado para o Mercado Pago.',
                 });
                 setTimeout(() => {
-                    window.location.href = data.url;
+                    window.location.href = result.url;
                 }, 1500);
             } else {
                 throw new Error('Falha ao gerar link de pagamento.');
             }
         } catch (error: any) {
             console.error('Erro no checkout:', error);
-            
-            let errorMessage = error.message || 'Ocorreu um erro ao processar sua solicitação.';
-            
-            if (error.context) {
-                try {
-                    const contextClone = error.context.clone ? error.context.clone() : error.context;
-                    const body = await contextClone.json();
-                    if (body?.error) {
-                        errorMessage = body.error;
-                    }
-                } catch (e) {
-                    console.error('Erro ao ler JSON de erro do context:', e);
-                }
-            }
+            const errorMessage = error?.message || 'Ocorreu um erro ao processar sua solicitação.';
+            const isNetworkError = errorMessage.toLowerCase().includes('failed to fetch') || error?.name === 'FunctionsFetchError';
 
-            if (error.message?.includes('non-2xx') || error.name === 'FunctionsHttpError') {
-                toast({
-                    title: 'Falha na validação',
-                    description: errorMessage || 'Houve um erro na validação dos dados.',
-                    variant: 'destructive'
-                });
-                return;
-            }
- 
-            const isNetworkError = error.message?.includes('failed to fetch');
-            
             if (isNetworkError) {
                 setShowFallback(true);
             } else {
                 toast({
-                    title: 'Erro no cadastro',
+                    title: 'Erro no checkout',
                     description: errorMessage,
                     variant: 'destructive'
                 });
@@ -335,6 +312,15 @@ export default function Checkout() {
                                     <span className="text-sm font-normal text-muted-foreground ml-1">/mês</span>
                                 </CardTitle>
                                 <CardDescription>{selectedPlan.memberRange}</CardDescription>
+                                {selectedPlan.id === 'super-oferta' ? (
+                                    <p className="text-xs text-amber-600 dark:text-amber-400 font-medium pt-1">
+                                        Cobrança anual do 1º ano: R$ 1.800 (em até 12x de R$ 150 no cartão ou à vista no Pix via Mercado Pago).
+                                    </p>
+                                ) : (
+                                    <p className="text-xs text-muted-foreground pt-1">
+                                        Assinatura mensal recorrente via Mercado Pago. Cancele quando quiser.
+                                    </p>
+                                )}
                             </CardHeader>
                             <CardContent className="space-y-3">
                                 {selectedPlan.features.map(f => (
@@ -348,7 +334,7 @@ export default function Checkout() {
                             <CardFooter className="bg-muted/50 p-4 border-t">
                                 <div className="flex items-center gap-2 text-xs text-muted-foreground">
                                     <ShieldCheck className="h-4 w-4 text-primary" />
-                                    Pagamento seguro via Asaas
+                                    Pagamento seguro via Mercado Pago
                                 </div>
                             </CardFooter>
                         </Card>

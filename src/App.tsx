@@ -12,6 +12,7 @@ import NewLogin from "./pages/NewLogin";
 import CadastroIgrejaTrial from "./pages/CadastroIgrejaTrial";
 import Landing from "./pages/Landing";
 import Checkout from "./pages/Checkout";
+import PaymentReturn from "./pages/PaymentReturn";
 import HotmartSuccess from "./pages/HotmartSuccess";
 import ConfirmScale from "./pages/ConfirmScale";
 import ResetPassword from "./pages/ResetPassword";
@@ -179,6 +180,7 @@ function AppRoutes() {
         <Route path="/vendas" element={<Landing />} />
         <Route path="/oferta" element={<Landing />} />
         <Route path="/checkout" element={<Checkout />} />
+        <Route path="/pagamento/retorno" element={<PaymentReturn />} />
         <Route path="/hotmart-success" element={<HotmartSuccess />} />
         <Route path="/cadastro-igreja-trial" element={<CadastroIgrejaTrial />} />
         <Route path="/blog" element={<Suspense fallback={<PageFallback />}><Blog /></Suspense>} />

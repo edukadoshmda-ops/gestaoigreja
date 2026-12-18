@@ -3,7 +3,7 @@ import { AlertCircle, Copy, CreditCard, Loader2, ArrowLeft } from 'lucide-react'
 import { useToast } from '@/hooks/use-toast';
 import { SUBSCRIPTION_PIX } from '@/lib/subscriptionConfig';
 import { churchesService } from '@/services/churches.service';
-import { asaasService } from '@/services/asaas.service';
+import { mercadoPagoService } from '@/services/mercadopago.service';
 import { useAuth } from '@/contexts/AuthContext';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -17,7 +17,7 @@ export function SubscriptionBlock({ children }: { children: React.ReactNode }) {
   const { user, church } = useAuth();
   const { toast } = useToast();
   const navigate = useNavigate();
-  const [status, setStatus] = useState<{ status: string; blocked: boolean; asaas_customer_id?: string } | null>(null);
+  const [status, setStatus] = useState<{ status: string; blocked: boolean; asaas_customer_id?: string; mp_preapproval_id?: string | null; billing_cycle?: string | null } | null>(null);
   const [loading, setLoading] = useState(true);
   const [paying, setPaying] = useState(false);
 
@@ -52,17 +52,17 @@ export function SubscriptionBlock({ children }: { children: React.ReactNode }) {
     });
   }, [user?.id, user?.role]);
 
-  const handleAsaasPayment = async () => {
+  const handleMercadoPagoPayment = async () => {
     if (!church?.id) return;
     setPaying(true);
     try {
-      const url = await asaasService.createPaymentLink(church.id);
+      const url = await mercadoPagoService.createPaymentLink(church.id);
       if (url) {
         window.open(url, '_blank');
       } else {
         toast({
           title: 'Erro ao gerar link',
-          description: 'Não encontramos faturas pendentes. Se você já pagou, aguarde a compensação.',
+          description: 'Não foi possível gerar o link no Mercado Pago. Use o PIX manual abaixo ou tente em instantes.',
           variant: 'destructive'
         });
       }
@@ -103,18 +103,18 @@ export function SubscriptionBlock({ children }: { children: React.ReactNode }) {
           O acesso da sua igreja a esta plataforma está temporariamente interrompido. Isso pode ocorrer por pendências financeiras ou por decisão administrativa.
         </p>
 
-        {status.asaas_customer_id && (
+        {church?.id && (
           <div className="mb-6">
             <Button 
               className="w-full py-6 text-lg font-bold shadow-lg shadow-primary/20 gap-2"
-              onClick={handleAsaasPayment}
+              onClick={handleMercadoPagoPayment}
               disabled={paying}
             >
               {paying ? <Loader2 className="h-5 w-5 animate-spin" /> : <CreditCard className="h-5 w-5" />}
-              PAGAR AGORA (Cartão/Boleto/Pix)
+              PAGAR AGORA (Mercado Pago)
             </Button>
             <p className="text-[10px] text-muted-foreground mt-2 italic">
-              A liberação é imediata após a confirmação do pagamento pelo Asaas.
+              Aceita Pix, Cartão de Crédito e Boleto. A liberação é automática após a confirmação pelo Mercado Pago.
             </p>
           </div>
         )}
@@ -129,7 +129,7 @@ export function SubscriptionBlock({ children }: { children: React.ReactNode }) {
         <div className="mt-6 p-4 bg-primary/10 rounded-xl border border-primary/20 text-left">
           <p className="font-semibold text-foreground mb-2 flex items-center justify-between">
             Pagamento via PIX Direto
-            {!status.asaas_customer_id && <Badge variant="outline" className="text-[10px]">Recomendado</Badge>}
+            {!church?.id && <Badge variant="outline" className="text-[10px]">Recomendado</Badge>}
           </p>
           <p className="text-sm mb-1"><strong>Chave:</strong> <span className="font-mono">{SUBSCRIPTION_PIX.pixKey}</span>
             <button type="button" onClick={() => { navigator.clipboard?.writeText(SUBSCRIPTION_PIX.pixKey); toast({ title: 'Chave PIX copiada!', duration: 2000 }); }} className="ml-2 text-primary hover:underline inline-flex items-center gap-1" title="Copiar"><Copy className="h-3.5 w-3.5" /> Copiar</button>
