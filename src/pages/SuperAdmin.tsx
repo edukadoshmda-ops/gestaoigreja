@@ -80,7 +80,7 @@ import { SuperAdminNetwork } from '@/components/SuperAdminNetwork';
 
 const MAX_CHURCHES = 100;
 
-type TabValue = 'gestao' | 'relatorios' | 'mensalidades' | 'logs_asaas' | 'rede';
+type TabValue = 'gestao' | 'relatorios' | 'mensalidades' | 'logs_mercadopago' | 'rede';
 
 export default function SuperAdmin() {
     useDocumentTitle('Painel Root - 100 Igrejas');
@@ -111,8 +111,8 @@ export default function SuperAdmin() {
     const [removeChurchConfirm, setRemoveChurchConfirm] = useState<{ id: string; name: string } | null>(null);
     const [historyDialog, setHistoryDialog] = useState<{ churchId: string; churchName: string } | null>(null);
     const [paymentHistory, setPaymentHistory] = useState<{ paid_at: string; amount: number; registered_by_name: string; source: string }[]>([]);
-    const [asaasDialog, setAsaasDialog] = useState<{ churchId: string; churchName: string; customerId: string; subscriptionId: string } | null>(null);
-    const [asaasLogs, setAsaasLogs] = useState<any[]>([]);
+    const [mpDialog, setMpDialog] = useState<{ churchId: string; churchName: string; payerEmail: string; preapprovalId: string } | null>(null);
+    const [mpLogs, setMpLogs] = useState<any[]>([]);
     const [selectedLog, setSelectedLog] = useState<any | null>(null);
 
     useEffect(() => {
@@ -134,18 +134,18 @@ export default function SuperAdmin() {
     useEffect(() => {
         if (activeTab === 'relatorios') loadReports();
         if (activeTab === 'mensalidades') loadSubscriptions();
-        if (activeTab === 'logs_asaas') loadAsaasLogs();
+        if (activeTab === 'logs_mercadopago') loadMpLogs();
     }, [activeTab]);
 
-    async function loadAsaasLogs() {
+    async function loadMpLogs() {
         try {
-            const { data, error } = await supabase
-                .from('asaas_webhooks')
+            const { data, error } = await (supabase as any)
+                .from('mercadopago_webhooks')
                 .select('*')
                 .order('created_at', { ascending: false })
                 .limit(50);
             if (error) throw error;
-            setAsaasLogs(data || []);
+            setMpLogs(data || []);
         } catch (e) {
             console.error('Erro ao carregar logs:', e);
         }
@@ -454,8 +454,8 @@ export default function SuperAdmin() {
                     <TabsTrigger value="mensalidades" className="gap-2 shrink-0 snap-start">
                         <DollarSign className="h-4 w-4" /> Mensalidades
                     </TabsTrigger>
-                    <TabsTrigger value="logs_asaas" className="gap-2 shrink-0 snap-start">
-                        <History className="h-4 w-4" /> Logs Asaas
+                    <TabsTrigger value="logs_mercadopago" className="gap-2 shrink-0 snap-start">
+                        <History className="h-4 w-4" /> Logs Mercado Pago
                     </TabsTrigger>
                     </TabsList>
 
@@ -644,7 +644,7 @@ export default function SuperAdmin() {
                     <Card className="border-none shadow-md">
                         <CardHeader>
                             <CardTitle>Acompanhamento de Mensalidades</CardTitle>
-                            <CardDescription>Gestão de assinaturas integrada ao Asaas.</CardDescription>
+                            <CardDescription>Gestão de assinaturas integrada ao Mercado Pago.</CardDescription>
                         </CardHeader>
                         <CardContent className="space-y-6">
                             {loadingSubs ? (
@@ -712,14 +712,14 @@ export default function SuperAdmin() {
                                                                                     <History className="h-4 w-4 mr-2" />
                                                                                     Ver histórico de pagamentos
                                                                                 </DropdownMenuItem>
-                                                                                <DropdownMenuItem onClick={() => setAsaasDialog({ 
+                                                                                <DropdownMenuItem onClick={() => setMpDialog({ 
                                                                                     churchId, 
                                                                                     churchName, 
-                                                                                    customerId: sub.asaas_customer_id || '', 
-                                                                                    subscriptionId: sub.asaas_subscription_id || '' 
+                                                                                    payerEmail: sub.mp_payer_email || '', 
+                                                                                    preapprovalId: sub.mp_preapproval_id || '' 
                                                                                 })} disabled={loading}>
                                                                                     <ShieldCheck className="h-4 w-4 mr-2" />
-                                                                                    Configurar Asaas
+                                                                                    Configurar Mercado Pago
                                                                                 </DropdownMenuItem>
                                                                                 <DropdownMenuSeparator />
                                                                                 <DropdownMenuItem onClick={() => handleSubscriptionAction(churchId, churchName, 'registerPayment')} disabled={loading}>
@@ -767,10 +767,10 @@ export default function SuperAdmin() {
                     </Card>
                 </TabsContent>
 
-                <TabsContent value="logs_asaas" className="mt-6">
+                <TabsContent value="logs_mercadopago" className="mt-6">
                     <Card className="border-none shadow-md">
                         <CardHeader>
-                            <CardTitle>Histórico de Webhooks Asaas</CardTitle>
+                            <CardTitle>Histórico de Webhooks Mercado Pago</CardTitle>
                             <CardDescription>Acompanhe as notificações enviadas pelo gateway em tempo real.</CardDescription>
                         </CardHeader>
                         <CardContent>
@@ -780,23 +780,29 @@ export default function SuperAdmin() {
                                         <TableRow>
                                             <TableHead>Data/Hora</TableHead>
                                             <TableHead>Evento</TableHead>
-                                            <TableHead>Cliente (Asaas)</TableHead>
+                                            <TableHead>ID / Assinatura</TableHead>
+                                            <TableHead>Status</TableHead>
                                             <TableHead className="text-right">Ações</TableHead>
                                         </TableRow>
                                     </TableHeader>
                                     <TableBody>
-                                        {asaasLogs.map((log) => (
+                                        {mpLogs.map((log) => (
                                             <TableRow key={log.id}>
                                                 <TableCell className="text-sm">
                                                     {format(new Date(log.created_at), "dd/MM HH:mm:ss")}
                                                 </TableCell>
                                                 <TableCell>
                                                     <Badge variant="secondary" className="font-mono text-[10px]">
-                                                        {log.event}
+                                                        {log.event_type || log.action || '—'}
                                                     </Badge>
                                                 </TableCell>
                                                 <TableCell className="text-xs font-mono text-muted-foreground">
-                                                    {log.payload?.payment?.customer || '—'}
+                                                    {log.data_id || '—'}
+                                                </TableCell>
+                                                <TableCell>
+                                                    <Badge variant={log.processed ? 'default' : log.error_message ? 'destructive' : 'outline'} className="text-[10px]">
+                                                        {log.processed ? 'Processado' : log.error_message ? 'Erro' : 'Recebido'}
+                                                    </Badge>
                                                 </TableCell>
                                                 <TableCell className="text-right">
                                                     <Button variant="ghost" size="sm" onClick={() => setSelectedLog(log)}>
@@ -805,9 +811,9 @@ export default function SuperAdmin() {
                                                 </TableCell>
                                             </TableRow>
                                         ))}
-                                        {asaasLogs.length === 0 && (
+                                        {mpLogs.length === 0 && (
                                             <TableRow>
-                                                <TableCell colSpan={4} className="h-24 text-center text-muted-foreground">
+                                                <TableCell colSpan={5} className="h-24 text-center text-muted-foreground">
                                                     Nenhum evento registrado ainda.
                                                 </TableCell>
                                             </TableRow>
@@ -1149,48 +1155,48 @@ export default function SuperAdmin() {
                 variant="destructive"
             />
 
-            <Dialog open={!!asaasDialog} onOpenChange={(o) => !o && setAsaasDialog(null)}>
+            <Dialog open={!!mpDialog} onOpenChange={(o) => !o && setMpDialog(null)}>
                 <DialogContent className="max-w-md">
                     <DialogHeader>
-                        <DialogTitle>Configurar Integração Asaas</DialogTitle>
+                        <DialogTitle>Configurar Integração Mercado Pago</DialogTitle>
                         <DialogDescription>
-                            {asaasDialog ? `Vincule a igreja "${asaasDialog.churchName}" aos IDs do Asaas para automação.` : ''}
+                            {mpDialog ? `Vincule a igreja "${mpDialog.churchName}" aos dados do Mercado Pago para automação.` : ''}
                         </DialogDescription>
                     </DialogHeader>
                     <div className="space-y-4 py-4">
                         <div className="space-y-2">
-                            <label className="text-sm font-medium">ID do Cliente (Asaas)</label>
+                            <label className="text-sm font-medium">E-mail do Pagador (Mercado Pago)</label>
                             <Input 
-                                placeholder="Ex: cus_000005123456" 
-                                value={asaasDialog?.customerId || ''} 
-                                onChange={(e) => setAsaasDialog(prev => prev ? { ...prev, customerId: e.target.value } : null)}
+                                placeholder="Ex: pastor@igreja.com.br" 
+                                value={mpDialog?.payerEmail || ''} 
+                                onChange={(e) => setMpDialog(prev => prev ? { ...prev, payerEmail: e.target.value } : null)}
                             />
-                            <p className="text-[10px] text-muted-foreground">Opcional. Usado para identificar o cliente nos Webhooks.</p>
+                            <p className="text-[10px] text-muted-foreground">Opcional. E-mail usado na compra ou assinatura.</p>
                         </div>
                         <div className="space-y-2">
-                            <label className="text-sm font-medium">ID da Assinatura (Asaas)</label>
+                            <label className="text-sm font-medium">ID da Assinatura / Preapproval (Mercado Pago)</label>
                             <Input 
-                                placeholder="Ex: sub_000005123456" 
-                                value={asaasDialog?.subscriptionId || ''} 
-                                onChange={(e) => setAsaasDialog(prev => prev ? { ...prev, subscriptionId: e.target.value } : null)}
+                                placeholder="Ex: 2c9380848f..." 
+                                value={mpDialog?.preapprovalId || ''} 
+                                onChange={(e) => setMpDialog(prev => prev ? { ...prev, preapprovalId: e.target.value } : null)}
                             />
                             <p className="text-[10px] text-muted-foreground">Opcional. Usado para controle de recorrência.</p>
                         </div>
                     </div>
                     <DialogFooter>
-                        <Button variant="outline" onClick={() => setAsaasDialog(null)}>Cancelar</Button>
+                        <Button variant="outline" onClick={() => setMpDialog(null)}>Cancelar</Button>
                         <Button onClick={async () => {
-                            if (!asaasDialog) return;
+                            if (!mpDialog) return;
                             try {
                                 setSubmitting(true);
-                                const { error } = await supabase.from('church_subscriptions').update({
-                                    asaas_customer_id: asaasDialog.customerId,
-                                    asaas_subscription_id: asaasDialog.subscriptionId
-                                }).eq('church_id', asaasDialog.churchId);
+                                const { error } = await (supabase.from('church_subscriptions') as any).update({
+                                    mp_payer_email: mpDialog.payerEmail,
+                                    mp_preapproval_id: mpDialog.preapprovalId
+                                }).eq('church_id', mpDialog.churchId);
                                 
                                 if (error) throw error;
-                                toast({ title: 'Sucesso', description: 'Dados do Asaas atualizados.' });
-                                setAsaasDialog(null);
+                                toast({ title: 'Sucesso', description: 'Dados do Mercado Pago atualizados.' });
+                                setMpDialog(null);
                                 loadSubscriptions();
                             } catch (e: any) {
                                 toast({ title: 'Erro', description: e.message, variant: 'destructive' });
@@ -1209,7 +1215,7 @@ export default function SuperAdmin() {
                 <DialogContent className="max-w-2xl">
                     <DialogHeader>
                         <DialogTitle>Detalhes do Webhook</DialogTitle>
-                        <DialogDescription>Dados brutos recebidos do Asaas.</DialogDescription>
+                        <DialogDescription>Dados brutos recebidos do Mercado Pago.</DialogDescription>
                     </DialogHeader>
                     <div className="bg-muted p-4 rounded-xl overflow-auto max-h-[500px]">
                         <pre className="text-[10px] font-mono leading-relaxed">
