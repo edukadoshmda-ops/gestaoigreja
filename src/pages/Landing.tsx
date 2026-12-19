@@ -519,14 +519,15 @@ export default function Landing() {
               <p className="text-muted-foreground text-sm leading-relaxed">
                 Segunda a Sexta <br />
                 09:00 às 18:00 <br />
-                <span className="text-primary font-bold">(91) 99383-7093</span>
+                <span className="text-primary font-bold">(91) 99383-7093</span> <br />
+                <a href="mailto:gestaoigreja@gmail.com" className="text-primary font-bold hover:underline">gestaoigreja@gmail.com</a>
               </p>
             </div>
           </div>
           
           <div className="pt-8 border-t flex flex-col md:flex-row justify-between items-center gap-6 text-sm text-muted-foreground font-bold">
             <p>© {new Date().getFullYear()} — Todos os direitos reservados.</p>
-            <p>CNPJ: 65.589.068/0001-01</p>
+            <p>gestaoigreja@gmail.com • (91) 99383-7093</p>
           </div>
         </div>
       </footer>

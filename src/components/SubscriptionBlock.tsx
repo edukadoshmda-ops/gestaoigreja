@@ -134,7 +134,6 @@ export function SubscriptionBlock({ children }: { children: React.ReactNode }) {
           <p className="text-sm mb-1"><strong>Chave:</strong> <span className="font-mono">{SUBSCRIPTION_PIX.pixKey}</span>
             <button type="button" onClick={() => { navigator.clipboard?.writeText(SUBSCRIPTION_PIX.pixKey); toast({ title: 'Chave PIX copiada!', duration: 2000 }); }} className="ml-2 text-primary hover:underline inline-flex items-center gap-1" title="Copiar"><Copy className="h-3.5 w-3.5" /> Copiar</button>
           </p>
-          <p className="text-sm"><strong>Titular:</strong> {SUBSCRIPTION_PIX.holderName} · {SUBSCRIPTION_PIX.bank}</p>
           <p className="text-xs text-muted-foreground mt-2">1) Informe o nome da igreja no PIX antes de pagar.</p>
           <p className="text-xs text-muted-foreground">2) Envie o comprovante para <a href={`mailto:${SUBSCRIPTION_PIX.receiptEmail}?subject=Comprovante%20PIX%20-%20Mensalidade`} className="text-primary underline font-medium">gestaoigreja@gmail.com</a></p>
         </div>

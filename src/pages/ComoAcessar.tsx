@@ -327,7 +327,6 @@ export default function ComoAcessar() {
                 <Copy className="h-3.5 w-3.5 mr-1" /> Copiar
               </Button>
             </p>
-            <p><strong>Titular:</strong> {SUBSCRIPTION_PIX.holderName} · {SUBSCRIPTION_PIX.bank}</p>
             <p className="text-sm text-muted-foreground">50 primeiras igrejas: R$ {SUBSCRIPTION_PIX.promoPrice}/mês · Demais: R$ {SUBSCRIPTION_PIX.fullPrice}/mês</p>
             <p className="text-sm pt-2">
               Envie o comprovante para{' '}

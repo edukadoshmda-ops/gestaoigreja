@@ -1,6 +1,5 @@
 /**
- * Configuração de assinatura e pagamento PIX das mensalidades
- * Hotmart vende o app (assinatura inicial). Mensalidades vêm via PIX direto.
+ * Configuração de assinatura e pagamento (Mercado Pago e fallback PIX direto).
  */
 
 /** Período de teste gratuito para novas igrejas (dias) */
@@ -9,18 +8,6 @@ export const TRIAL_DAYS = 7;
 export const SUBSCRIPTION_PIX = {
   /** Chave PIX - Celular */
   pixKey: '(91) 99383-7093',
-  /** Titular da conta */
-  holderName: '65.589.068 LUIZ EDUARDO SANTOS DA SILVA',
-  /** Banco */
-  bank: '461 - Asaas I.P S.A',
-  /** Agência */
-  agency: '0001',
-  /** Conta */
-  account: '285302-2',
-  /** Tipo */
-  accountType: 'Conta de Pagamento',
-  /** CPF/CNPJ */
-  document: '65.589.068/0001-01',
   /** E-mail para enviar comprovante */
   receiptEmail: 'gestaoigreja@gmail.com',
   /** Valor normal (após 50 primeiras igrejas) */
