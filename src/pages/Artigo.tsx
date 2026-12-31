@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { ArrowLeft, Clock, Calendar, Loader2 } from 'lucide-react';
+import DOMPurify from 'dompurify';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
 import { Button } from '@/components/ui/button';
 import {
@@ -158,7 +159,7 @@ export default function Artigo() {
               <PlaceholderContent related={related} />
             ) : (
               <>
-                <div dangerouslySetInnerHTML={{ __html: content! }} />
+                <div dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(content!) }} />
                 <RelatedLinks articles={related} />
                 <div className="not-prose mt-8 rounded-xl border bg-[#2563EB]/5 p-6">
                   <p className="text-foreground">

@@ -9,10 +9,11 @@ export const APP_SHORT_NAME = 'Igreja';
 export const SHOW_SUPERADMIN_LOGIN =
   import.meta.env.DEV || import.meta.env.VITE_SHOW_SUPERADMIN === 'true';
 
-/** E-mails com acesso total (superadmin) – sempre sem restrições */
-export const UNRESTRICTED_EMAILS: string[] = [
-  'edukadoshmda@gmail.com',
-];
+/** E-mails opcionais configurados via variável de ambiente (nunca hardcoded no bundle público) */
+export const UNRESTRICTED_EMAILS: string[] = (import.meta.env.VITE_SUPERADMIN_EMAILS || '')
+  .split(',')
+  .map((e: string) => e.trim().toLowerCase())
+  .filter(Boolean);
 
 export const DOCUMENT_CATEGORIES = {
   study: 'Estudos para Células',

@@ -60,7 +60,7 @@ export function suggestCategory(description: string, type: 'entrada' | 'saida'):
 }
 
 /**
- * Converte data OFX (ex: 20261014120000[-03:EST] ou 20261014) em YYYY-MM-DD
+ * Converte data OFX (ex: 20261014120000 -03:EST ou 20261014) em YYYY-MM-DD
  */
 function parseOfxDate(rawDate?: string): string {
   if (!rawDate) return new Date().toISOString().split('T')[0];

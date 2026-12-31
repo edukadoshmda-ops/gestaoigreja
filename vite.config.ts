@@ -113,4 +113,23 @@ export default defineConfig(({ mode }) => ({
     include: ['buffer'],
     exclude: ['xlsx-js-style'],
   },
+  build: {
+    rollupOptions: {
+      output: {
+        manualChunks(id) {
+          if (!id.includes('node_modules')) return undefined;
+          if (id.includes('recharts') || id.includes('d3-')) return 'charts-vendor';
+          if (id.includes('exceljs')) return 'exceljs-vendor';
+          if (id.includes('xlsx')) return 'xlsx-vendor';
+          if (id.includes('leaflet') || id.includes('@react-google-maps')) return 'map-vendor';
+          if (id.includes('@supabase')) return 'supabase-vendor';
+          if (id.includes('@radix-ui') || id.includes('framer-motion') || id.includes('lucide-react')) return 'ui-vendor';
+          if (id.includes('react-dom') || id.includes('react-router') || /node_modules[\\/]react[\\/]/.test(id)) {
+            return 'react-vendor';
+          }
+          return undefined;
+        },
+      },
+    },
+  },
 }));

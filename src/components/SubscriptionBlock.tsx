@@ -34,15 +34,8 @@ export function SubscriptionBlock({ children }: { children: React.ReactNode }) {
       setLoading(false);
       return;
     }
-    // TEMPORÁRIO: Desabilitar bloqueio para permitir acesso a todos
-    console.log('SubscriptionBlock: TEMPORARY - Blocking disabled for all users');
-    setStatus({ status: 'ativa', blocked: false });
-    setLoading(false);
-    return;
-    
-    console.log('SubscriptionBlock: Checking subscription status for role:', user.role);
+    // Verifica o status real da assinatura da igreja no banco
     churchesService.getMyChurchSubscriptionStatus().then((s) => {
-      console.log('SubscriptionBlock: Status received:', s);
       setStatus(s);
       setLoading(false);
     }).catch((error) => {

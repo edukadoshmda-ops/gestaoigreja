@@ -1,35 +1,63 @@
-import { serve } from "https://deno.land/std@0.168.0/http/server.ts"
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2"
+import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Methods": "POST, OPTIONS",
-  "Access-Control-Allow-Headers": "Content-Type, Authorization",
+  "Access-Control-Allow-Headers": "Content-Type, Authorization, x-webhook-secret",
+};
+
+function escapeHtml(s: string): string {
+  return String(s ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+function jsonResponse(body: object, status = 200) {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { ...corsHeaders, "Content-Type": "application/json" },
+  });
 }
 
 serve(async (req) => {
   if (req.method === "OPTIONS") {
-    return new Response(null, { status: 204, headers: corsHeaders })
+    return new Response(null, { status: 204, headers: corsHeaders });
+  }
+
+  if (req.method !== "POST") {
+    return jsonResponse({ error: "Method not allowed" }, 405);
+  }
+
+  // Exige segredo (WEBHOOK_SECRET ou CRON_SECRET) para impedir abuso da cota do Resend
+  const EXPECTED_SECRET = Deno.env.get("WEBHOOK_SECRET") || Deno.env.get("CRON_SECRET");
+  if (!EXPECTED_SECRET) {
+    return jsonResponse({ error: "WEBHOOK_SECRET não configurado no servidor." }, 500);
+  }
+  const headerSecret = req.headers.get("x-webhook-secret")?.trim() ?? "";
+  const authHeader = req.headers.get("authorization") ?? "";
+  const bearerToken = authHeader.replace(/^Bearer\s+/i, "").trim();
+  if (headerSecret !== EXPECTED_SECRET && bearerToken !== EXPECTED_SECRET) {
+    return jsonResponse({ error: "Unauthorized" }, 401);
   }
 
   try {
-    const { record } = await req.json()
-    console.log("Novo registro recebido:", record)
+    const { record } = await req.json();
 
-    const RESEND_API_KEY = Deno.env.get("RESEND_API_KEY")
-    const APP_URL = Deno.env.get("APP_URL") || "https://church-gest-oficial.vercel.app"
+    const RESEND_API_KEY = Deno.env.get("RESEND_API_KEY");
+    const APP_URL = (Deno.env.get("APP_URL") || "https://church-gest-oficial.com.br").replace(/\/+$/, "");
 
     if (!RESEND_API_KEY) {
-      throw new Error("RESEND_API_KEY not configured")
+      return jsonResponse({ error: "RESEND_API_KEY not configured" }, 500);
     }
 
-    // Apenas envia se for um novo perfil e tiver e-mail
-    if (!record || !record.email) {
-      return new Response(JSON.stringify({ ok: true, message: "No email to send" }), {
-        status: 200,
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
-      })
+    if (!record || !record.email || typeof record.email !== "string") {
+      return jsonResponse({ ok: true, message: "No email to send" });
     }
+
+    const safeName = escapeHtml(record.full_name || record.name || "Membro");
 
     const html = `
       <!DOCTYPE html>
@@ -49,13 +77,13 @@ serve(async (req) => {
           <div class="header">
             <h1 style="color: #0f172a; margin: 0;">Boas-vindas! 🎉</h1>
           </div>
-          
+
           <div class="welcome-box">
-            <p style="font-size: 18px; margin-top: 0;">Olá, <strong>${record.name || 'Membro'}</strong>!</p>
+            <p style="font-size: 18px; margin-top: 0;">Olá, <strong>${safeName}</strong>!</p>
             <p>Seu acesso ao sistema da <strong>Gestão Igreja</strong> foi criado com sucesso. Estamos felizes em ter você conosco!</p>
-            
+
             <a href="${APP_URL}" class="btn">Acessar Meu Painel</a>
-            
+
             <p style="font-size: 14px; color: #64748b;">Dica: Salve o aplicativo na tela inicial do seu celular para facilitar o acesso às escalas e eventos.</p>
           </div>
 
@@ -65,35 +93,25 @@ serve(async (req) => {
         </div>
       </body>
       </html>
-    `
-
-    console.log("Enviando e-mail via Resend para:", record.email)
+    `;
 
     const res = await fetch("https://api.resend.com/emails", {
       method: "POST",
       headers: {
-        "Authorization": `Bearer ${RESEND_API_KEY}`,
+        Authorization: `Bearer ${RESEND_API_KEY}`,
         "Content-Type": "application/json",
       },
       body: JSON.stringify({
         from: "Gestão Igreja <onboarding@resend.dev>",
-        to: record.email,
+        to: record.email.trim(),
         subject: "Bem-vindo(a) à Igreja! 👋",
-        html: html,
+        html,
       }),
-    })
+    });
 
-    const result = await res.json()
-    console.log("Resposta do Resend:", result)
-
-    return new Response(JSON.stringify({ ok: res.ok, result }), {
-      status: 200,
-      headers: { ...corsHeaders, "Content-Type": "application/json" },
-    })
-  } catch (err) {
-    return new Response(JSON.stringify({ error: err.message }), {
-      status: 500,
-      headers: { ...corsHeaders, "Content-Type": "application/json" },
-    })
+    const result = await res.json();
+    return jsonResponse({ ok: res.ok, result });
+  } catch (err: any) {
+    return jsonResponse({ error: err?.message ?? "Erro interno" }, 500);
   }
-})
+});

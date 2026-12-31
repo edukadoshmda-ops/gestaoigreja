@@ -39,19 +39,20 @@ Deno.serve(async (req) => {
   }
 
   const CRON_SECRET = Deno.env.get("CRON_SECRET");
-  if (CRON_SECRET) {
-    const auth = req.headers.get("authorization");
-    const token = auth?.replace("Bearer ", "");
-    if (token !== CRON_SECRET) {
-      return json({ error: "Unauthorized" }, 401);
-    }
+  if (!CRON_SECRET) {
+    return json({ error: "CRON_SECRET não configurado no servidor." }, 500);
+  }
+  const auth = req.headers.get("authorization") ?? "";
+  const token = auth.replace(/^Bearer\s+/i, "").trim();
+  if (token !== CRON_SECRET) {
+    return json({ error: "Unauthorized" }, 401);
   }
 
   const RESEND_API_KEY = Deno.env.get("RESEND_API_KEY");
   const SUPABASE_URL = Deno.env.get("SUPABASE_URL");
   const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
   const APP_URL =
-    Deno.env.get("APP_URL") || "https://church-gest-oficial.vercel.app";
+    Deno.env.get("APP_URL") || "https://church-gest-oficial.com.br";
 
   if (!RESEND_API_KEY || !SUPABASE_URL || !SUPABASE_SERVICE_ROLE_KEY) {
     return json(

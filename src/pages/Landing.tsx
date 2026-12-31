@@ -538,7 +538,7 @@ export default function Landing() {
               </p>
               <div className="flex gap-4">
                  <a href="tel:+5591993837093" className="p-3 bg-muted rounded-xl hover:text-primary transition-colors"><Phone className="w-5 h-5" /></a>
-                 <a href="mailto:edukadoshmda@gmail.com" className="p-3 bg-muted rounded-xl hover:text-primary transition-colors"><Mail className="w-5 h-5" /></a>
+                 <a href="mailto:gestaoigreja@gmail.com" className="p-3 bg-muted rounded-xl hover:text-primary transition-colors"><Mail className="w-5 h-5" /></a>
               </div>
             </div>
             

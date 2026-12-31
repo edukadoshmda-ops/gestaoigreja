@@ -8,21 +8,22 @@ import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import { AuthProvider, useAuth } from "@/contexts/AuthContext";
 import { ThemeProvider } from "@/contexts/ThemeContext";
 import NewLogin from "./pages/NewLogin";
-import CadastroIgrejaTrial from "./pages/CadastroIgrejaTrial";
-import Landing from "./pages/Landing";
-import Checkout from "./pages/Checkout";
-import PaymentReturn from "./pages/PaymentReturn";
-import HotmartSuccess from "./pages/HotmartSuccess";
 import ConfirmScale from "./pages/ConfirmScale";
 import ResetPassword from "./pages/ResetPassword";
 import NotFound from "./pages/NotFound";
-import Assets from "./pages/Assets";
 import { MainLayout } from "@/components/MainLayout";
 import { InstallPrompt } from "@/components/InstallPrompt";
 import { SubscriptionBlock } from "@/components/SubscriptionBlock";
 import { TrialGate } from "@/components/TrialGate";
 import { UserRole } from "@/types";
 import { Loader2 } from "lucide-react";
+
+const Landing = lazy(() => import("./pages/Landing"));
+const Checkout = lazy(() => import("./pages/Checkout"));
+const PaymentReturn = lazy(() => import("./pages/PaymentReturn"));
+const HotmartSuccess = lazy(() => import("./pages/HotmartSuccess"));
+const CadastroIgrejaTrial = lazy(() => import("./pages/CadastroIgrejaTrial"));
+const Assets = lazy(() => import("./pages/Assets"));
 
 const Dashboard = lazy(() => import("./pages/Dashboard"));
 const Members = lazy(() => import("./pages/Members"));
@@ -174,13 +175,13 @@ function AppRoutes() {
     <>
       <InstallPrompt />
       <Routes>
-        <Route path="/" element={<Landing />} />
-        <Route path="/vendas" element={<Landing />} />
-        <Route path="/oferta" element={<Landing />} />
-        <Route path="/checkout" element={<Checkout />} />
-        <Route path="/pagamento/retorno" element={<PaymentReturn />} />
-        <Route path="/hotmart-success" element={<HotmartSuccess />} />
-        <Route path="/cadastro-igreja-trial" element={<CadastroIgrejaTrial />} />
+        <Route path="/" element={<Suspense fallback={<PageFallback />}><Landing /></Suspense>} />
+        <Route path="/vendas" element={<Suspense fallback={<PageFallback />}><Landing /></Suspense>} />
+        <Route path="/oferta" element={<Suspense fallback={<PageFallback />}><Landing /></Suspense>} />
+        <Route path="/checkout" element={<Suspense fallback={<PageFallback />}><Checkout /></Suspense>} />
+        <Route path="/pagamento/retorno" element={<Suspense fallback={<PageFallback />}><PaymentReturn /></Suspense>} />
+        <Route path="/hotmart-success" element={<Suspense fallback={<PageFallback />}><HotmartSuccess /></Suspense>} />
+        <Route path="/cadastro-igreja-trial" element={<Suspense fallback={<PageFallback />}><CadastroIgrejaTrial /></Suspense>} />
         <Route path="/blog" element={<Suspense fallback={<PageFallback />}><Blog /></Suspense>} />
         <Route path="/blog/:slug" element={<Suspense fallback={<PageFallback />}><Artigo /></Suspense>} />
         <Route path="/login" element={isAuthenticated ? <Navigate to={postLoginPath} replace /> : <NewLogin />} />

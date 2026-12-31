@@ -358,30 +358,64 @@ async function handleInitCheckout(supabaseClient: any, body: any) {
     }
     resolvedChurchName = resolvedChurchName || existingChurch.name;
   } else {
+    const normalizedSlug = String(churchSlug).trim().toLowerCase();
+    const normalizedEmailCheck = String(adminEmail).trim().toLowerCase();
     const { data: newChurch, error: churchError } = await supabaseClient
       .from("churches")
-      .insert({ name: resolvedChurchName, slug: String(churchSlug).trim().toLowerCase() })
+      .insert({ name: resolvedChurchName, slug: normalizedSlug })
       .select()
       .single();
 
     if (churchError) {
       if (churchError.code === "23505") {
-        return jsonResponse(
-          { error: "Este slug (URL da igreja) já está em uso. Escolha outro identificador." },
-          400,
-        );
+        // Permite retomar checkout abandonado pelo mesmo e-mail se a igreja ainda não foi paga
+        const { data: existingBySlug } = await supabaseClient
+          .from("churches")
+          .select("id, name")
+          .eq("slug", normalizedSlug)
+          .maybeSingle();
+
+        if (existingBySlug?.id) {
+          const { data: existingSub } = await supabaseClient
+            .from("church_subscriptions")
+            .select("status, last_payment_at, mp_payer_email")
+            .eq("church_id", existingBySlug.id)
+            .maybeSingle();
+
+          const canResume =
+            existingSub &&
+            existingSub.status === "inadimplente" &&
+            !existingSub.last_payment_at &&
+            String(existingSub.mp_payer_email ?? "").trim().toLowerCase() === normalizedEmailCheck;
+
+          if (canResume) {
+            churchId = existingBySlug.id;
+            resolvedChurchName = resolvedChurchName || existingBySlug.name;
+          } else {
+            return jsonResponse(
+              { error: "Este slug (URL da igreja) já está em uso. Escolha outro identificador." },
+              400,
+            );
+          }
+        } else {
+          return jsonResponse(
+            { error: "Este slug (URL da igreja) já está em uso. Escolha outro identificador." },
+            400,
+          );
+        }
+      } else {
+        throw churchError;
       }
-      throw churchError;
+    } else {
+      churchId = newChurch.id;
+
+      // Vincula perfil recém-criado à igreja se ainda não estiver vinculado
+      await supabaseClient
+        .from("profiles")
+        .update({ church_id: churchId })
+        .eq("email", normalizedEmailCheck)
+        .is("church_id", null);
     }
-
-    churchId = newChurch.id;
-
-    // Vincula perfil recém-criado à igreja se ainda não estiver vinculado
-    await supabaseClient
-      .from("profiles")
-      .update({ church_id: churchId })
-      .eq("email", String(adminEmail).trim().toLowerCase())
-      .is("church_id", null);
   }
 
   const normalizedEmail = String(adminEmail).trim();
@@ -473,10 +507,32 @@ async function handleInitCheckout(supabaseClient: any, body: any) {
   });
 }
 
-async function handleCreateLink(supabaseClient: any, body: any) {
+async function handleCreateLink(req: Request, supabaseClient: any, body: any) {
   const { churchId } = body;
   if (!churchId) {
     return jsonResponse({ error: "churchId é obrigatório." }, 400);
+  }
+
+  // Exige autenticação e vínculo com a igreja (ou superadmin)
+  const authHeader = req.headers.get("authorization") ?? "";
+  const token = authHeader.replace(/^Bearer\s+/i, "").trim();
+  if (!token) {
+    return jsonResponse({ error: "Autenticação necessária." }, 401);
+  }
+  const { data: userData, error: userError } = await supabaseClient.auth.getUser(token);
+  if (userError || !userData?.user) {
+    return jsonResponse({ error: "Sessão inválida." }, 401);
+  }
+  const { data: callerProfile } = await supabaseClient
+    .from("profiles")
+    .select("role, church_id")
+    .eq("id", userData.user.id)
+    .maybeSingle();
+
+  const canCreateLink =
+    callerProfile?.role === "superadmin" || callerProfile?.church_id === churchId;
+  if (!canCreateLink) {
+    return jsonResponse({ error: "Sem permissão para gerar link desta igreja." }, 403);
   }
 
   const { data: sub, error: subErr } = await supabaseClient
@@ -796,7 +852,7 @@ serve(async (req) => {
         case "init_checkout":
           return await handleInitCheckout(supabaseClient, body);
         case "create_link":
-          return await handleCreateLink(supabaseClient, body);
+          return await handleCreateLink(req, supabaseClient, body);
         case "get_status":
           return await handleGetStatus(supabaseClient, body);
         case "cancel_subscription":

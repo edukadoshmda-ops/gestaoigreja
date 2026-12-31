@@ -18,7 +18,6 @@ const getXLSX = () => {
   if (mod?.utils?.book_new) return mod;
   if (mod?.default?.utils?.book_new) return mod.default;
   if ((XLSXBase as any)?.utils?.book_new) return XLSXBase;
-  if ((XLSXBase as any)?.default?.utils?.book_new) return (XLSXBase as any).default;
   return mod?.default || mod;
 };
 
